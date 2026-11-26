@@ -20,6 +20,8 @@ capturas/
 docs/*.docx
 docs/*.svg
 docs/*.txt
-
+*.docx
+*.txt
 # Documentos extra
 TicketGuía AI/
+Claude outputs/
