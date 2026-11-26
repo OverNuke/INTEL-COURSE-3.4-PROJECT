@@ -1,0 +1,48 @@
+schema: spec-driven
+
+context: |
+  Tech stack: n8n local (Docker Compose) flows + plain Node.js (v24) CommonJS scripts in codigo/; no package.json.
+  Architecture: multiagent n8n flow (Chat -> Guardian -> Orquestador -> ... -> Aprobacion -> Registrar); layered delivery (Capa 1..N).
+  Testing: dependency-free scripts run with `node codigo/pruebas_*.js` (assert-style, no framework).
+  Style: no linter/formatter/type checker configured. Spanish (tuteo) docs; canonical node names per CLAUDE.md.
+  Sources of authority: SRS v0.7 > PLAN-ARIADNA.md > docs/DECISIONES.md > datos/ + codigo/. Synthetic data only (BR-12).
+
+strict_tdd: true
+
+testing:
+  detected: 2026-11-22
+  runner:
+    command: "node codigo/pruebas_escalamiento.js && node codigo/pruebas_guardian.js && node codigo/pruebas_nodo_emergencia.js && node codigo/pruebas_tramo_b.js"
+    framework: "plain Node scripts (no framework)"
+  layers:
+    unit: {available: true, tool: "node scripts"}
+    integration: {available: false, tool: null}
+    e2e: {available: false, tool: null, note: "n8n executions verified manually in the real instance"}
+  coverage: {available: false, command: null}
+  quality:
+    linter: {available: false}
+    type_checker: {available: false}
+    formatter: {available: false}
+
+rules:
+  proposal:
+    - Include rollback plan for risky changes
+    - Identify affected modules/packages
+  specs:
+    - Use Given/When/Then format for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+  design:
+    - Include sequence diagrams for complex flows
+    - Document architecture decisions with rationale
+  tasks:
+    - Group tasks by phase (infrastructure, implementation, testing)
+    - Use hierarchical numbering (1.1, 1.2, etc.)
+    - Keep tasks small enough to complete in one session
+  apply:
+    - Follow existing code patterns and conventions
+    - Never write credentials; export flows without secrets
+  verify:
+    - Run tests if test infrastructure exists
+    - Compare implementation against every spec scenario
+  archive:
+    - Warn before merging destructive deltas (large removals)

@@ -1,0 +1,144 @@
+[
+  {
+    "id": "u77aU0c6ezG4lo6g",
+    "name": "Ariadna · Errores",
+    "description": null,
+    "active": false,
+    "nodes": [
+      {
+        "id": "ab6e9d8e-2526-416c-822c-4a1be2321910",
+        "name": "Errores",
+        "type": "n8n-nodes-base.errorTrigger",
+        "typeVersion": 1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "e6529195-48f8-4859-8cfa-d0b9baf7de8e",
+        "name": "Preparar error",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          280,
+          0
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "// Nodo `Preparar error` del flujo `Ariadna · Errores` (FR-29). Funciones puras y AUTOCONTENIDAS: un Code de n8n no puede hacer `require`.\n// Recibe la salida del Error Trigger y devuelve la fila de `errores` (workflow, nodo, mensaje_error, hora, id_mensaje).\n// Nunca copia el `stack` y enmascara correos, credenciales, teléfonos y cadenas con forma de token (BR-9, E-6).\n// `id_mensaje` queda vacío: el Error Trigger no lo trae (G-4); la ejecución va como prefijo del mensaje.\nconst MAX_MENSAJE = 300;\n\nfunction enmascararError(valor) {\n  let t = valor === null || valor === undefined ? '' : typeof valor === 'string' ? valor : String(valor);\n  t = t.replace(/Bearer\\s+[A-Za-z0-9._~+\\/=-]+/gi, 'Bearer [CLAVE]');\n  t = t.replace(/[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g, '[CORREO]');\n  t = t.replace(/(?<![A-Za-z0-9_-])(?:AIza|sk-|ya29\\.|ghp_|gho_|xox[bap]-)[A-Za-z0-9._-]{8,}/g, '[CLAVE]');\n  t = t.replace(/(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}(?![A-Za-z0-9_-])/g, '[CLAVE]');\n  t = t.replace(/(?<!\\d)\\d{3,4}[\\s.-]\\d{3,4}[\\s.-]\\d{4}(?!\\d)/g, '[NÚMERO]');\n  t = t.replace(/(?<!\\d)\\d{2}\\s\\d{4}\\s\\d{4}(?!\\d)/g, '[NÚMERO]');\n  t = t.replace(/\\d{7,}/g, '[NÚMERO]');\n  return t;\n}\n\nfunction filaDeError(evento, hora) {\n  const e = evento && typeof evento === 'object' ? evento : {};\n  const ex = e.execution && typeof e.execution === 'object' ? e.execution : {};\n  const wf = e.workflow && typeof e.workflow === 'object' ? e.workflow : {};\n  const err = ex.error;\n  const crudo = err && typeof err === 'object' ? err.message : err; // solo el mensaje; el `stack` no se lee\n  const id = ex.id === null || ex.id === undefined ? '' : String(ex.id).replace(/[^\\w-]/g, '');\n  const prefijo = id ? '[ejecución ' + id + '] ' : '';\n  const mensaje = (prefijo + enmascararError(crudo)).slice(0, MAX_MENSAJE);\n  return {\n    workflow: enmascararError(wf.name),\n    nodo: enmascararError(ex.lastNodeExecuted),\n    mensaje_error: mensaje,\n    hora: hora,\n    id_mensaje: '',\n  };\n}\n\nif (typeof module !== 'undefined' && module.exports) {\n  module.exports = { enmascararError, filaDeError };\n}\n\n// En n8n: Code node `Preparar error` (viene de `Errores`, el Error Trigger).\nif (typeof $input !== 'undefined') {\n  return [{ json: filaDeError($input.first().json, new Date().toISOString()) }];\n}\n"
+        }
+      },
+      {
+        "id": "1c196bf2-c2c9-490d-8ccd-968f64077c25",
+        "name": "Guardar error",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          560,
+          0
+        ],
+        "parameters": {
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "DXkAArEyjiWSIjur",
+            "cachedResultName": "errores"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "workflow": "={{ $json.workflow }}",
+              "nodo": "={{ $json.nodo }}",
+              "mensaje_error": "={{ $json.mensaje_error }}",
+              "hora": "={{ $json.hora }}",
+              "id_mensaje": "={{ $json.id_mensaje }}"
+            },
+            "schema": [
+              {
+                "id": "workflow",
+                "displayName": "workflow",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "nodo",
+                "displayName": "nodo",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "mensaje_error",
+                "displayName": "mensaje_error",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "hora",
+                "displayName": "hora",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "id_mensaje",
+                "displayName": "id_mensaje",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Errores": {
+        "main": [
+          [
+            {
+              "node": "Preparar error",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Preparar error": {
+        "main": [
+          [
+            {
+              "node": "Guardar error",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    },
+    "nodeGroups": [],
+    "sourceWorkflowId": null,
+    "versionMetadata": {
+      "name": "Ariadna · Errores",
+      "description": "Error workflow de Ariadna: escribe una fila en errores sin datos personales"
+    }
+  }
+]

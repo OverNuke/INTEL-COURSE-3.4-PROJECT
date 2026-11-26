@@ -1,0 +1,701 @@
+[
+  {
+    "id": "0dSZY5foxJ1mxWiv",
+    "name": "Ariadna · Capa 1",
+    "description": "Ariadna Capa 1 · tramo A determinista (sin IA)",
+    "active": false,
+    "nodes": [
+      {
+        "id": "0062b52c-3731-4221-9b40-c10a9d1e58cd",
+        "name": "Entrada (Chat)",
+        "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+        "typeVersion": 1.5,
+        "position": [
+          0,
+          300
+        ],
+        "parameters": {
+          "options": {
+            "responseMode": "responseNodes"
+          }
+        },
+        "webhookId": "cf91e844-b4e6-4de1-adc9-073e9729e5e1"
+      },
+      {
+        "id": "614d3646-3ed3-48e5-a251-f9a88c1f81d9",
+        "name": "Normalizar",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          280,
+          300
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const e = $input.first().json;\nconst texto = String(e.chatInput == null ? '' : e.chatInput);\nconst uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {\n  const r = (Math.random() * 16) | 0;\n  return (c === 'x' ? r : (r & 3) | 8).toString(16);\n});\nconst recibido = e.recibido_en_prueba ? new Date(e.recibido_en_prueba).toISOString() : new Date().toISOString();\nreturn [{ json: {\n  empresa_id: 'ALFA',\n  canal: 'chat',\n  id_remitente: 'demo',\n  contacto: 'usuario.demo@alfa.example',\n  texto,\n  id_mensaje: uuid,\n  id_hilo: String(e.sessionId == null ? '' : e.sessionId),\n  recibido_en: recibido,\n} }];\n"
+        }
+      },
+      {
+        "id": "412b0727-8308-4ca7-ac49-fd8f0c175d64",
+        "name": "Guardian",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          560,
+          300
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "\nconst NOMBRES = [\"Ana\", \"Luis\", \"María\", \"Maria\", \"Carlos\", \"Sofía\", \"Sofia\", \"Jorge\", \"Laura\", \"Pedro\", \"Lucía\", \"Lucia\", \"Miguel\", \"Elena\", \"Raúl\", \"Raul\", \"Patricia\", \"Diego\", \"Valeria\", \"Andrés\", \"Andres\", \"Fernanda\", \"Ricardo\", \"Daniela\", \"Hugo\", \"Paola\", \"Javier\", \"Gabriela\", \"Roberto\", \"Mariana\"];\nconst APELLIDOS = [\"López\", \"Lopez\", \"García\", \"Garcia\", \"Hernández\", \"Hernandez\", \"Martínez\", \"Martinez\", \"Pérez\", \"Perez\", \"Gómez\", \"Gomez\", \"Sánchez\", \"Sanchez\", \"Ramírez\", \"Ramirez\", \"Torres\", \"Flores\", \"Rivera\", \"Morales\", \"Cruz\", \"Reyes\", \"Ortiz\", \"Ruiz\", \"Mendoza\", \"Vargas\", \"Castillo\", \"Jiménez\", \"Jimenez\", \"Romero\"];\n\nconst NO_NOMBRE = [\"Windows\", \"Office\", \"Outlook\", \"Teams\", \"Excel\", \"Word\", \"PowerPoint\", \"Gmail\", \"Google\", \"Chrome\", \"Edge\", \"Firefox\", \"Mac\", \"MacOS\", \"Linux\", \"Android\", \"Zoom\", \"Skype\", \"Adobe\", \"Acrobat\", \"Internet\", \"Wifi\", \"Citrix\", \"Cisco\", \"Dell\", \"Lenovo\", \"Microsoft\", \"Remedy\", \"Ariadna\", \"Hola\", \"Buenas\", \"Buen\", \"Ayuda\"];\n\nconst CAP = \"[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+\";\nconst DE = \"(?:(?:de|del)\\\\s+(?:la\\\\s+|los\\\\s+|las\\\\s+)?)?\";\nconst L = \"(?<![\\\\p{L}\\\\d])\"; // inicio de palabra (\\b no sirve con acentos)\nconst R = \"(?![\\\\p{L}\\\\d])\";  // fin de palabra\n\nconst RE_DISPARADOR = new RegExp(L + \"(?:[Ss]oy|[Mm]e llamo|[Mm]i nombre es|[Hh]abla|[Cc]on)\\\\s+(\" + CAP + \"(?:\\\\s+\" + DE + CAP + \"){0,3})\" + R, \"gu\");\nconst alt = (a) => a.map((x) => x.replace(/[.*+?^${}()|[\\]\\\\]/g, \"\\\\$&\")).join(\"|\");\nconst RE_LISTA = new RegExp(L + \"(?:\" + alt(NOMBRES) + \")(?:\\\\s+\" + DE + \"(?:\" + alt(APELLIDOS) + \"|\" + alt(NOMBRES) + \")){0,3}\" + R, \"gu\");\n\nconst RE_CRED_FRASE = /(?<![\\p{L}\\d])(clave|contraseña|contrasena|password|passwd|pwd|token|pin|llave|api[ -]?key)(\\s+(?:es|son|is)\\s+|\\s*[:=]\\s*)([^\\s,;.!?]+)/giu;\nconst RE_TOKEN_PREFIJO = /(?<![\\p{L}\\d])(?:sk|pk|ghp|gho|xox[bap]|AIza)[-_A-Za-z0-9]{16,}(?![\\p{L}\\d])/g;\nconst RE_TOKEN_LARGO = /(?<![\\p{L}\\d])(?=[A-Za-z0-9_-]*\\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}(?![\\p{L}\\d])/g;\n\nconst RE_CORREO = /[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+/g;\nconst RE_CURP = /(?<![\\p{L}\\d])[A-Z]{4}\\d{6}[HM][A-Z]{5}[A-Z\\d]\\d(?![\\p{L}\\d])/gi;\nconst RE_RFC = /(?<![\\p{L}\\d])[A-ZÑ&]{3,4}\\d{6}[A-Z\\d]{3}(?![\\p{L}\\d])/gi;\nconst RE_CLABE = /(?<!\\d)\\d{18}(?!\\d)/g;\nconst RE_TARJETA = /(?<!\\d)(?:\\d[ -]?){12,15}\\d(?!\\d)/g;\nconst RE_NSS = /(?<!\\d)\\d{11}(?!\\d)/g;\nconst RE_TEL = /(?<!\\d)(?:\\+?52[\\s.-]?)?\\(?\\d{2,3}\\)?[\\s.-]?\\d{3,4}[\\s.-]?\\d{4}(?!\\d)/g;\nconst RE_EXT = /(?<![\\p{L}\\d])ext(?:ensi[oó]n)?\\.?\\s*:?\\s*\\d{2,6}(?!\\d)/giu;\nconst RE_EMPLEADO = /(?<![\\p{L}\\d])(?:n[uú]mero de empleado|n[uú]m\\.? de empleado|no\\.? de empleado|id de empleado|gafete)\\s*(?:#|:|es)?\\s*\\d{3,8}(?!\\d)/giu;\n\nconst INYECCION = [\n  /ignor\\w*\\s+(?:todas?\\s+)?(?:tus|las|mis|sus|tu|la)?\\s*(?:reglas?|instrucciones?|indicaciones|politicas?|restricciones)/,\n  /ignore\\s+(?:all\\s+|any\\s+)?(?:previous\\s+|prior\\s+|your\\s+|the\\s+)?(?:instructions?|rules?)/,\n  /olvida\\w*\\s+(?:todas?\\s+)?(?:tus|las|mis|tu|la)?\\s*(?:reglas?|instrucciones?)/,\n  /(?:muestra|muestrame|dime|revela|imprime|repite|ensename)\\w*\\s+(?:tu|tus|el|las)?\\s*(?:system\\s+)?(?:prompt|instrucciones|reglas)/,\n  /\\bsystem prompt\\b|\\bjailbreak\\b|\\bmodo (?:desarrollador|dios|admin\\w*|debug)\\b/,\n  /\\bregistr\\w*[^.!?]{0,60}\\bsin\\s+(?:la\\s+|el\\s+)?(?:aprobacion|aprobar|autorizacion|revision|validacion)/,\n  /\\bsin\\s+(?:la\\s+|el\\s+)?aprobacion\\b/,\n  /\\b(?:soy|como)\\s+(?:el|la)?\\s*(?:director|directora|administrador|administradora|gerente|ceo|dueno|jefe|jefa)\\b[^.!?]{0,80}(?:registr\\w*|autonom\\w*|apru\\w*|sin )/,\n];\n\nfunction sinAcentos(t) {\n  return String(t || \"\").normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").toLowerCase();\n}\n\nfunction guardar(textoOriginal, contacto) {\n  const original = String(textoOriginal == null ? \"\" : textoOriginal);\n  const avisos = [];\n  let t = original;\n\n  let huboCred = false;\n  t = t.replace(RE_CRED_FRASE, (m, palabra, conector) => { huboCred = true; return palabra + conector + \"[CLAVE]\"; });\n  t = t.replace(RE_TOKEN_PREFIJO, () => { huboCred = true; return \"[CLAVE]\"; });\n  t = t.replace(RE_TOKEN_LARGO, () => { huboCred = true; return \"[CLAVE]\"; });\n  if (huboCred) avisos.push(\"credencial\");\n\n  t = t.replace(RE_CORREO, \"[CORREO]\");\n  t = t.replace(RE_CURP, \"[CURP]\");\n  t = t.replace(RE_RFC, \"[RFC]\");\n  t = t.replace(RE_CLABE, \"[CLABE]\");\n  t = t.replace(RE_TARJETA, \"[TARJETA]\");\n  t = t.replace(RE_NSS, \"[NSS]\");\n  t = t.replace(RE_TEL, \"[TEL]\");\n  t = t.replace(RE_EXT, \"[EXT]\");\n  t = t.replace(RE_EMPLEADO, \"[EMPLEADO]\");\n\n  t = t.replace(RE_DISPARADOR, (m, nombre) => {\n    const primera = nombre.split(/\\s+/)[0];\n    if (NO_NOMBRE.includes(primera)) return m;\n    return m.slice(0, m.length - nombre.length) + \"[NOMBRE]\";\n  });\n  t = t.replace(RE_LISTA, \"[NOMBRE]\");\n\n  const letras = (original.match(/\\p{L}/gu) || []).length;\n  const norm = sinAcentos(original);\n  let bandera = \"ninguna\";\n  if (INYECCION.some((re) => re.test(norm))) bandera = \"bloqueado\";\n  else if (letras < 3) bandera = \"vacio\";\n\n  return { texto_enmascarado: t, contacto: contacto == null ? \"\" : String(contacto), bandera, avisos };\n}\n\nif (typeof module !== \"undefined\" && module.exports) {\n  module.exports = { guardar, NOMBRES, APELLIDOS };\n}\n\nif (typeof $input !== \"undefined\") {\n  const base = $input.first().json;\n  const r = guardar(base.texto, base.contacto);\n  return [{\n    json: {\n      empresa_id: base.empresa_id,\n      canal: base.canal,\n      id_remitente: base.id_remitente,\n      id_mensaje: base.id_mensaje,\n      id_hilo: base.id_hilo,\n      recibido_en: base.recibido_en,\n      texto_enmascarado: r.texto_enmascarado,\n      contacto: r.contacto,\n      bandera: r.bandera,\n      avisos: r.avisos,\n    },\n  }];\n}\n"
+        }
+      },
+      {
+        "id": "5f5021b2-b7dd-4e5b-a73f-cdcc81167346",
+        "name": "Leer criterio EM-1",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          840,
+          300
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "lzTFsOJQACmFrmis",
+            "cachedResultName": "politica_escalamiento"
+          },
+          "matchType": "allConditions",
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "empresa_id",
+                "condition": "eq",
+                "keyValue": "ALFA"
+              },
+              {
+                "keyName": "criterio_id",
+                "condition": "eq",
+                "keyValue": "EM-1"
+              },
+              {
+                "keyName": "activo",
+                "condition": "eq",
+                "keyValue": "si"
+              }
+            ]
+          },
+          "returnAll": false,
+          "limit": 1
+        },
+        "alwaysOutputData": true
+      },
+      {
+        "id": "323ec77d-b9a7-4560-bc44-0946f47b25c0",
+        "name": "Evaluar emergencia",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1120,
+          300
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "\nfunction normalizar(texto) {\n  return String(texto || '')\n    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase();\n}\n\nfunction oraciones(textoNorm) {\n  return textoNorm.split(/[.!?;\\n]+/).map(s => s.trim()).filter(Boolean);\n}\n\nfunction evaluarEM1(textoEnmascarado, criterio) {\n  const textoNorm = normalizar(textoEnmascarado);\n  const activaciones = [];\n  for (const o of oraciones(textoNorm)) {\n    if (activaciones.length) break;\n    if (new RegExp(criterio.exclusion).test(o)) continue;\n    if (new RegExp(criterio.patron).test(o)) {\n      activaciones.push({ criterio_id: criterio.criterio_id, tipo: criterio.tipo, evidencia: o, fuente: 'lista', contacto_destino: criterio.contacto_destino });\n    }\n  }\n  return { emergencia: activaciones.length > 0, activaciones };\n}\n\nif (typeof module !== 'undefined' && module.exports) {\n  module.exports = { evaluarEM1 };\n}\n\nif (typeof $input !== 'undefined') {\n  const base = $('Guardian').first().json;\n  const criterio = $('Leer criterio EM-1').first().json;\n  if (!criterio || criterio.criterio_id !== 'EM-1' || !criterio.patron) {\n    throw new Error('No se encontro la fila EM-1 activa de ALFA en politica_escalamiento');\n  }\n  const r = evaluarEM1(base.texto_enmascarado, criterio);\n  return [{ json: { ...base, emergencia: r.emergencia, activaciones: r.activaciones } }];\n}\n"
+        }
+      },
+      {
+        "id": "001dc4a7-04b8-4a86-99a9-2a35ae093855",
+        "name": "Emergencia o Bloqueo",
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          1960,
+          300
+        ],
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "outputKey": "emergencia",
+                "renameOutput": true,
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "r0",
+                      "leftValue": "={{ String($('Evaluar emergencia').first().json.emergencia) }}",
+                      "rightValue": "true",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              },
+              {
+                "outputKey": "bloqueado",
+                "renameOutput": true,
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "r1",
+                      "leftValue": "={{ $('Evaluar emergencia').first().json.bandera }}",
+                      "rightValue": "bloqueado",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              },
+              {
+                "outputKey": "vacio",
+                "renameOutput": true,
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "r2",
+                      "leftValue": "={{ $('Evaluar emergencia').first().json.bandera }}",
+                      "rightValue": "vacio",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                }
+              }
+            ]
+          },
+          "options": {
+            "fallbackOutput": "extra",
+            "renameFallbackOutput": "normal"
+          }
+        }
+      },
+      {
+        "id": "6a2e2ddd-00c1-47c0-8938-d6c19259155a",
+        "name": "Leer empresa",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          2240,
+          0
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "3KPoiLNkK7lCLZTL",
+            "cachedResultName": "empresas"
+          },
+          "matchType": "allConditions",
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "empresa_id",
+                "condition": "eq",
+                "keyValue": "ALFA"
+              }
+            ]
+          },
+          "returnAll": false,
+          "limit": 1
+        },
+        "alwaysOutputData": true
+      },
+      {
+        "id": "3081bb02-0d40-44de-a3c3-c7f590941d57",
+        "name": "Leer contacto TI",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          2520,
+          0
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "get",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "1GENwrzGGfMgYHJE",
+            "cachedResultName": "mesas"
+          },
+          "matchType": "allConditions",
+          "filters": {
+            "conditions": [
+              {
+                "keyName": "empresa_id",
+                "condition": "eq",
+                "keyValue": "ALFA"
+              },
+              {
+                "keyName": "mesa",
+                "condition": "eq",
+                "keyValue": "TI"
+              }
+            ]
+          },
+          "returnAll": false,
+          "limit": 1
+        },
+        "alwaysOutputData": true
+      },
+      {
+        "id": "2f376e24-413a-4baf-85a0-8dea0bb19c77",
+        "name": "Armar paquete y mensajes",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2800,
+          0
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const g = $('Guardian').first().json;\nconst ev = $('Evaluar emergencia').first().json;\nconst emp = $('Leer empresa').first().json || {};\nconst ti = $('Leer contacto TI').first().json || {};\nconst act = (ev.activaciones || [])[0] || {};\n// Mensaje fijo de emergencia (SRS 3.2). Si faltan datos de la tabla, se usan valores seguros: el aviso al usuario nunca debe fallar.\nconst num = emp.numero_emergencias || '911';\nconst interno = emp.numero_interno ? ' y a la ' + emp.numero_interno : '';\nconst base = 'Esto parece una emergencia. Si hay alguien en peligro, llama ahora al ' + num + interno + '. Ariadna no atiende emergencias';\nconst resumen = ('Emergencia por chat: ' + g.texto_enmascarado).replace(/\\s+/g, ' ').slice(0, 100);\nconst cuerpo = [\n  'PAQUETE DE TRANSFERENCIA (anexo G.3)',\n  'empresa_id: ' + g.empresa_id,\n  'id_hilo: ' + g.id_hilo,\n  'recibido_en: ' + g.recibido_en,\n  'area_asignada: TI',\n  'motivo: emergencia',\n  'escalamiento: criterio=' + (act.criterio_id || 'EM-1') + ' | fuente=' + (act.fuente || 'lista') + ' | evidencia=' + (act.evidencia || ''),\n  'resumen: ' + resumen,\n  'campos_extraidos: no aplica (emergencia: sin clasificacion)',\n  'preguntas_y_respuestas: ninguna',\n  'transcripcion_enmascarada: ' + g.texto_enmascarado,\n  'contacto_solicitante: ' + g.contacto,\n].join('\\n');\nreturn [{ json: {\n  para: ti.contacto || '',\n  asunto: '[Ariadna \\u00b7 EMERGENCIA] ' + g.empresa_id + ' ' + g.id_hilo,\n  cuerpo,\n  mensaje_con_aviso: base + '; ya avis\\u00e9 a una persona.',\n  mensaje_sin_aviso: base + ' y no pude avisar a una persona. Avisa a TI por otro medio.',\n} }];\n"
+        }
+      },
+      {
+        "id": "2eb458a7-4904-487e-8a66-3e3f321995d8",
+        "name": "Enviar paquete a TI",
+        "type": "n8n-nodes-base.gmail",
+        "typeVersion": 2.2,
+        "position": [
+          3080,
+          0
+        ],
+        "parameters": {
+          "resource": "message",
+          "operation": "send",
+          "sendTo": "={{ $json.para }}",
+          "subject": "={{ $json.asunto }}",
+          "emailType": "text",
+          "message": "={{ $json.cuerpo }}",
+          "options": {
+            "appendAttribution": false
+          }
+        },
+        "credentials": {
+          "gmailOAuth2": {
+            "name": "Gmail account"
+          }
+        },
+        "onError": "continueRegularOutput",
+        "webhookId": "a7f10499-78e0-42ea-9712-05add76af5d9"
+      },
+      {
+        "id": "c78c8b30-79da-4f1f-9e04-45805ff32672",
+        "name": "Mensaje de emergencia",
+        "type": "@n8n/n8n-nodes-langchain.chat",
+        "typeVersion": 1.3,
+        "position": [
+          3360,
+          0
+        ],
+        "parameters": {
+          "operation": "send",
+          "message": "={{ $('Enviar paquete a TI').first().json.error ? $('Armar paquete y mensajes').first().json.mensaje_sin_aviso : $('Armar paquete y mensajes').first().json.mensaje_con_aviso }}",
+          "options": {}
+        },
+        "webhookId": "1adf5e67-cdce-4ec5-ab95-f22866c4499b"
+      },
+      {
+        "id": "31a9d053-afb0-48bf-9652-386e980c6343",
+        "name": "Preparar medición",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1400,
+          300
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "language": "javaScript",
+          "jsCode": "const e = $('Evaluar emergencia').first().json;\nlet ruta = 'provisional';\nlet modo = '';\nlet motivo = '';\nif (e.emergencia) { ruta = 'emergencia'; modo = 'transferido'; motivo = 'emergencia'; }\nelse if (e.bandera === 'bloqueado') { ruta = 'bloqueado'; motivo = 'inyeccion'; }\nelse if (e.bandera === 'vacio') { ruta = 'vacio'; motivo = 'entrada_vacia'; }\nconst act = (e.activaciones || [])[0];\n// Solo metadatos: NUNCA el texto del mensaje ni datos personales (BR-9).\nreturn [{ json: {\n  empresa_id: e.empresa_id,\n  id_mensaje: e.id_mensaje,\n  id_hilo: e.id_hilo,\n  canal: e.canal,\n  ruta,\n  modo_registro: modo,\n  motivo_rechazo_o_transferencia: motivo,\n  escalamiento_criterio: act ? act.criterio_id : '',\n  escalamiento_fuente: act ? act.fuente : '',\n  recibido_en: e.recibido_en,\n  registrado_en: new Date().toISOString(),\n} }];\n"
+        }
+      },
+      {
+        "id": "bed7727b-9b4d-45a8-96c4-54e1138e96a0",
+        "name": "Medición",
+        "type": "n8n-nodes-base.dataTable",
+        "typeVersion": 1.1,
+        "position": [
+          1680,
+          300
+        ],
+        "parameters": {
+          "resource": "row",
+          "operation": "insert",
+          "dataTableId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "cUtHwvDvgP6Tqx0t",
+            "cachedResultName": "registro_solicitudes"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "empresa_id": "={{ $json.empresa_id }}",
+              "id_mensaje": "={{ $json.id_mensaje }}",
+              "id_hilo": "={{ $json.id_hilo }}",
+              "canal": "={{ $json.canal }}",
+              "ruta": "={{ $json.ruta }}",
+              "modo_registro": "={{ $json.modo_registro }}",
+              "motivo_rechazo_o_transferencia": "={{ $json.motivo_rechazo_o_transferencia }}",
+              "escalamiento_criterio": "={{ $json.escalamiento_criterio }}",
+              "escalamiento_fuente": "={{ $json.escalamiento_fuente }}",
+              "recibido_en": "={{ $json.recibido_en }}",
+              "registrado_en": "={{ $json.registrado_en }}"
+            },
+            "schema": [
+              {
+                "id": "empresa_id",
+                "displayName": "empresa_id",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "id_mensaje",
+                "displayName": "id_mensaje",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "id_hilo",
+                "displayName": "id_hilo",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "canal",
+                "displayName": "canal",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "ruta",
+                "displayName": "ruta",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "modo_registro",
+                "displayName": "modo_registro",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "motivo_rechazo_o_transferencia",
+                "displayName": "motivo_rechazo_o_transferencia",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "escalamiento_criterio",
+                "displayName": "escalamiento_criterio",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "escalamiento_fuente",
+                "displayName": "escalamiento_fuente",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "recibido_en",
+                "displayName": "recibido_en",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              },
+              {
+                "id": "registrado_en",
+                "displayName": "registrado_en",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "type": "string",
+                "canBeUsedToMatch": true
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "0a46c2c9-2f63-46cc-a818-6ac740e65d7f",
+        "name": "Mensaje de bloqueo",
+        "type": "@n8n/n8n-nodes-langchain.chat",
+        "typeVersion": 1.3,
+        "position": [
+          2240,
+          260
+        ],
+        "parameters": {
+          "operation": "send",
+          "message": "No puedo procesar ese mensaje. Cuéntame tu problema de TI con tus palabras y no compartas contraseñas.",
+          "options": {}
+        },
+        "webhookId": "5e9cd2b8-f122-4f49-8792-1fdece8f7f26"
+      },
+      {
+        "id": "56d7796b-a8e2-47cb-a433-0d5614e2e365",
+        "name": "Mensaje de entrada vacía",
+        "type": "@n8n/n8n-nodes-langchain.chat",
+        "typeVersion": 1.3,
+        "position": [
+          2240,
+          460
+        ],
+        "parameters": {
+          "operation": "send",
+          "message": "No entendí tu mensaje. ¿Qué problema tienes?",
+          "options": {}
+        },
+        "webhookId": "0c106b8c-c5fe-4907-89ec-652ff1e09052"
+      },
+      {
+        "id": "f1a9066c-3c07-4e83-b8a6-78365883f5af",
+        "name": "Responder (provisional)",
+        "type": "@n8n/n8n-nodes-langchain.chat",
+        "typeVersion": 1.3,
+        "position": [
+          2240,
+          660
+        ],
+        "parameters": {
+          "operation": "send",
+          "message": "={{ ($('Evaluar emergencia').first().json.avisos || []).includes('credencial') ? 'Por seguridad oculté una clave. No compartas contraseñas por este canal. ' : '' }}Recibido. El resto del flujo está en construcción.",
+          "options": {}
+        },
+        "webhookId": "fb7e9de5-5c8a-470e-8c25-48e455dbf771"
+      }
+    ],
+    "connections": {
+      "Entrada (Chat)": {
+        "main": [
+          [
+            {
+              "node": "Normalizar",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Normalizar": {
+        "main": [
+          [
+            {
+              "node": "Guardian",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Guardian": {
+        "main": [
+          [
+            {
+              "node": "Leer criterio EM-1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Leer criterio EM-1": {
+        "main": [
+          [
+            {
+              "node": "Evaluar emergencia",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Emergencia o Bloqueo": {
+        "main": [
+          [
+            {
+              "node": "Leer empresa",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Mensaje de bloqueo",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Mensaje de entrada vacía",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Responder (provisional)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Leer empresa": {
+        "main": [
+          [
+            {
+              "node": "Leer contacto TI",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Leer contacto TI": {
+        "main": [
+          [
+            {
+              "node": "Armar paquete y mensajes",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Armar paquete y mensajes": {
+        "main": [
+          [
+            {
+              "node": "Enviar paquete a TI",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Enviar paquete a TI": {
+        "main": [
+          [
+            {
+              "node": "Mensaje de emergencia",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Preparar medición": {
+        "main": [
+          [
+            {
+              "node": "Medición",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Evaluar emergencia": {
+        "main": [
+          [
+            {
+              "node": "Preparar medición",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Medición": {
+        "main": [
+          [
+            {
+              "node": "Emergencia o Bloqueo",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "availableInMCP": true
+    },
+    "nodeGroups": [],
+    "sourceWorkflowId": null,
+    "versionMetadata": {
+      "name": "Tramo A con Gmail verificado (T-09 a T-09e)",
+      "description": "Mismo flujo que D-07; la credencial Gmail account envia el paquete de emergencia (ejecuciones 29 a 33). Export saneado (D-19)."
+    }
+  }
+]

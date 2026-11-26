@@ -1,0 +1,25 @@
+# Secretos
+.env
+*.key
+*.pem
+credentials*.json
+
+# Datos locales de n8n si algún día se monta un directorio en vez de un volumen
+n8n_data/
+.n8n/
+
+# Sistema
+.DS_Store
+Thumbs.db
+node_modules/
+.atl/
+.codex/
+
+# Revisar a mano antes de publicar (hallazgo 5: fig-ex-01 muestra nombre real)
+capturas/
+docs/*.docx
+docs/*.svg
+docs/*.txt
+
+# Documentos extra
+TicketGuía AI/
